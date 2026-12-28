@@ -8,7 +8,7 @@ const out = path.join(root, 'dist');
 fs.rmSync(out, { recursive: true, force: true });
 fs.mkdirSync(out, { recursive: true });
 const files = ['index.html', 'app.css', 'app.js', 'sw.js', 'manifest.webmanifest',
-  'src/core.js', 'src/storage.js', 'src/ui.js',
+  'src/core.js', 'src/legislation.js', 'src/storage.js', 'src/ui.js',
   ...fs.readdirSync(path.join(root, 'data')).filter(name => /^jgp-(data|characteristics)-(meta|\d{2})\.js$/.test(name)).map(name => 'data/' + name),
   'data/nfz-coefficients.js', 'data/cost-accounting.js', 'data/cost-accounting-regulation.js', 'data/key-change.js', 'data/mz-legislation.json',
   'icons/icon.svg', 'icons/apple-touch-icon.png', 'icons/icon-192.png', 'icons/icon-512.png'];

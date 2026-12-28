@@ -1,7 +1,7 @@
 {
   "schemaVersion": "1.0.0",
-  "productVersion": "1.0.0",
-  "generatedAt": "2026-07-31T01:20:00+02:00",
+  "productVersion": "2.0.1",
+  "generatedAt": "2026-12-28T19:17:22+00:00",
   "description": "Publiczny katalog zbiorów danych HospitalAPP. Dane użytkownika nie są częścią Data Hub.",
   "datasets": {
     "jgp": {
@@ -9,15 +9,35 @@
       "status": "active",
       "adapter": "legacy-js",
       "schemaVersion": "1.0.0",
-      "recordCount": 702,
-      "updatedAt": "2026-04-30",
+      "recordCount": 748,
+      "updatedAt": "2026-07-23",
       "sourceIds": [
         "nfz"
       ],
       "paths": [
         "./data/jgp-data-meta.js",
-        "./data/jgp-characteristics-meta.js"
-      ]
+        "./data/jgp-data-01.js",
+        "./data/jgp-data-02.js",
+        "./data/jgp-data-03.js",
+        "./data/jgp-data-04.js",
+        "./data/jgp-characteristics-meta.js",
+        "./data/jgp-characteristics-01.js",
+        "./data/jgp-characteristics-02.js",
+        "./data/jgp-characteristics-03.js",
+        "./data/jgp-characteristics-04.js",
+        "./data/jgp-characteristics-05.js",
+        "./data/jgp-characteristics-06.js",
+        "./data/jgp-characteristics-07.js",
+        "./data/jgp-characteristics-08.js",
+        "./data/jgp-characteristics-09.js",
+        "./data/jgp-characteristics-10.js",
+        "./data/jgp-characteristics-11.js",
+        "./data/jgp-characteristics-12.js",
+        "./data/jgp-characteristics-13.js",
+        "./data/jgp-characteristics-14.js"
+      ],
+      "orderNumber": "74/2026/DSOZ",
+      "effectiveFrom": "2026-07-01"
     },
     "legislation": {
       "label": "Legislacja MZ",
@@ -25,11 +45,11 @@
       "adapter": "single-json",
       "schemaVersion": "1.0.0",
       "path": "./data/mz-legislation.json",
-      "updatedAt": "2026-07-24",
       "sourceIds": [
         "rcl",
         "mz"
-      ]
+      ],
+      "updatedAtPath": "meta.checkedAt"
     },
     "procurements": {
       "label": "Przetargi",

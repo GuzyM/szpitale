@@ -1,11 +1,13 @@
 'use strict';
-const CACHE_NAME = 'hospitalapp-v2.0.0';
+importScripts('./src/legislation.js');
+const CACHE_NAME = 'hospitalapp-v2.0.1';
 const APP_SHELL = [
   "./",
   "./index.html",
   "./app.css",
   "./app.js",
   "./src/core.js",
+  "./src/legislation.js",
   "./src/storage.js",
   "./src/ui.js",
   "./manifest.webmanifest",
@@ -43,6 +45,8 @@ self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME);
     await cache.addAll(APP_SHELL);
+    const initial = await cache.match('./data/mz-legislation.json');
+    if (!self.HospitalLegislation.valid(await initial.json())) throw Error('Invalid legislation snapshot');
     await self.skipWaiting();
   })());
 });
@@ -59,15 +63,25 @@ self.addEventListener('fetch', event => {
   if (url.pathname.endsWith('/data/mz-legislation.json')) {
     event.respondWith((async () => {
       const cache = await caches.open(CACHE_NAME);
+      const path = './data/mz-legislation.json';
+      const cached = await cache.match(path);
+      let previous;
+      try { previous = await cached?.clone().json(); } catch { previous = null; }
       try {
         const response = await fetch(event.request, { cache: 'no-store' });
-        if (!response.ok) throw new Error('Unavailable');
+        if (!response.ok) throw Error('Unavailable');
         const data = await response.clone().json();
-        if (!data.meta || !Array.isArray(data.items)) throw new Error('Invalid data');
-        await cache.put('./data/mz-legislation.json', response.clone());
+        if (!self.HospitalLegislation.accepts(data, previous)) throw Error('Invalid register');
+        // Reading a valid response must also work if storage is full.
+        try { await cache.put(path, response.clone()); } catch { /* Leave the prior copy in place. */ }
         return response;
       } catch {
-        return await cache.match('./data/mz-legislation.json') || new Response('{"error":"offline"}', { status: 503, headers: { 'Content-Type':'application/json' } });
+        if (self.HospitalLegislation.valid(previous)) {
+          return new Response(JSON.stringify(previous), { headers: {
+            'Content-Type': 'application/json', 'X-HospitalAPP-Source': 'cache'
+          } });
+        }
+        return new Response('{"error":"offline"}', { status: 503, headers: { 'Content-Type':'application/json' } });
       }
     })());
     return;

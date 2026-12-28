@@ -15,3 +15,23 @@
 @media(max-width:380px){.breadcrumb{font-size:.75rem}.breadcrumb strong{max-width:125px;display:inline-block;vertical-align:middle;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.topbar-right .connection{display:none}.calculation-controls,.fields-grid{grid-template-columns:1fr}.stat{padding:15px!important}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
 @media print{@page{size:A4;margin:15mm}body{background:#fff;color:#111}.sidebar,.topbar,.page-footer,.nav-backdrop,#toast,#help-dialog,.storage-warning,.update-banner,.skip-link,.home-search,.home-results,.search-panel,.law-toolbar,.key-change-banner,.note-form,.button,.icon-button,.text-button,.chip{display:none!important}.main-shell{margin:0}#workspace{padding:0;max-width:none}.page-heading{margin-bottom:20px}.page-heading h1{font-size:22pt}.page-heading::after{content:'HospitalAPP · wydruk roboczy';font-size:10pt;color:#666;display:block;margin-top:12px}.panel{border-color:#ddd;break-inside:avoid;box-shadow:none;border-radius:0}.gruper-layout,.scenario-layout,.home-grid,.key-tiles{display:block}.group-detail,.scenario-output{display:block}.scenario-output>*{margin-top:20px}.comparison-grid{display:flex;gap:10px}.compare-card{flex:1}.impact-card,.scenario-entry,.tariff-result{background:#fff!important;color:#111!important;border:2px solid #333}.impact-card p,.impact-card>span,.tariff-result strong,.tariff-result>div>span{color:#333!important}.source-note{font-size:9pt}.field input,.field select{border:0;padding:3px;appearance:none;min-height:25px}.fields-grid{gap:10px}.table-scroll{overflow:visible}.payroll-table{min-width:0;font-size:8pt}.payroll-table td,.payroll-table th{padding:8px}.note-card{break-inside:avoid}.notes-list{display:block}.note-card{margin-bottom:12px}.source-link{color:#222;text-decoration:underline}.scenario-breakdown .bar-track{display:none}.overview-strip{border-color:#aaa}summary{font-size:10pt}a[href^='https:']::after{content:' (' attr(href) ')';font-size:8pt;overflow-wrap:anywhere;font-weight:400}.group-results{max-height:none}.icd-content{max-height:none}.law-card h2{font-size:12pt}}
+
+/* Keep the payroll amounts beside the input on phones, without horizontal scrolling. */
+@media screen and (max-width: 700px) {
+  .payroll-table, .payroll-table tbody { display:block; min-width:0; width:100%; }
+  .payroll-table thead { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+  .payroll-table tbody tr { display:block; padding:16px 18px; border-bottom:1px solid var(--line); }
+  .payroll-table tbody th { display:block; width:100%; max-width:none; padding:0 0 12px; border:0; }
+  .payroll-table td { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center;
+    padding:6px 0; gap:4px 10px; text-align:right; border:0; white-space:normal; }
+  .payroll-table td::before { content:attr(data-label); text-align:left; font-size:.8125rem; color:var(--muted); }
+  .payroll-table [data-pay-rates] strong { grid-column:2; }
+  .payroll-table [data-pay-delta] { font-weight:650; color:var(--ink); }
+  .payroll-table .fte-input { width:92px; min-height:44px; font-size:1rem; text-align:right; }
+  .stat strong, .impact-card strong, .tariff-result strong { overflow-wrap:anywhere; }
+  .payroll-controls .fields-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  #workspace .source-note span { min-width:0; flex-basis:100%; }
+}
+@media screen and (max-width: 410px) {
+  .payroll-controls .fields-grid { grid-template-columns:1fr; }
+}

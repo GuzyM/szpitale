@@ -74,4 +74,53 @@ test('payroll UI reacts to FTE and invalid inputs',async()=>{const a=await app()
 test('knowledge exposes full text and twenty FAQ entries',async()=>{const a=await app();await a.route('koszty');a.click('[data-knowledge="faq"]');assert.equal(a.w.document.querySelectorAll('.knowledge-card').length,20);a.input('#knowledge-search','OPK');assert.ok(a.w.document.querySelectorAll('.knowledge-card').length>0);a.close();});
 test('legacy price, coefficients and notes are preserved',async()=>{const a=await app({legacy:{customPrice:2.5,groupCode:'N01',coefficientsByGroup:{N01:[{value:1.2,combination:'multiply'}]}},notes:[{id:'old',text:'Moja stara notatka',createdAt:'2026-08-01'}]});await a.route('gruper');assert.equal(a.$('#point-price').value,'2.5');assert.match(a.$('#tariff-total').textContent,/13[\s\u00a0]056/);await a.route('notatki');assert.match(a.$('.note-card').textContent,/stara notatka/);a.close();});
 test('corrupt record collections recover without breaking routes',async()=>{const a=await app({stored:{scenarios:[null,{}],notes:[null,{}],favorites:'bad',compare:[null,'N09'],scenarioDraft:'bad'}});await a.route('scenariusze');assert.ok(a.$('.scenario-placeholder'));await a.route('notatki');assert.ok(a.$('.empty'));a.close();});
-test('public shell has CSP, working local references and versioned worker',()=>{assert.match(html,/Content-Security-Policy/);for(const [file]of scripts)assert.ok(fs.existsSync(path.join(ROOT,file)));const sw=fs.readFileSync(path.join(ROOT,'sw.js'),'utf8');assert.match(sw,/hospitalapp-v2\.0\.0/);assert.doesNotMatch(sw,/nfz-contract|procurements|financial-results/);for(const[file]of scripts)assert.ok(sw.includes('./'+file),file);assert.match(sw,/key\.startsWith\('hospitalapp-v'\)/);});
+test('public shell has CSP, working local references and versioned worker',()=>{assert.match(html,/Content-Security-Policy/);for(const [file]of scripts)assert.ok(fs.existsSync(path.join(ROOT,file)));const sw=fs.readFileSync(path.join(ROOT,'sw.js'),'utf8');assert.ok(sw.includes('hospitalapp-v'+require('../package.json').version));assert.doesNotMatch(sw,/nfz-contract|procurements|financial-results/);for(const[file]of scripts)assert.ok(sw.includes('./'+file),file);assert.match(sw,/key\.startsWith\('hospitalapp-v'\)/);});
+
+test('register separates current MZ, archived MZ and older RCL records',async()=>{
+  const a=await app({law:{meta:{checkedAt:'2026-12-28T15:00:00Z',sourceAsOf:'2026-12-15',projectCount:3},items:[
+    {id:'mz-register-1',title:'Aktualny',shortStatus:'Zaktualizowany'},
+    {id:'mz-register-2',title:'Dawny',archived:true},
+    {id:'rcl-1',title:'RCL',shortStatus:'Zaktualizowany'}
+  ]}});
+  assert.match(a.$('#law-overview').textContent,/1 w wykazie · 2 w historii/);
+  assert.match(a.$('#home-law').textContent,/15\.12\.2026/);
+  await a.route('legislacja');
+  for(const [key,n] of [['current',1],['history',2],['changed',1],['all',3]]){
+    a.change('#law-filter',key);
+    assert.equal(a.w.document.querySelectorAll('.law-card').length,n);
+  }
+  a.close();
+});
+test('failed or cached refresh keeps valid register and exposes status',async()=>{
+  const base={meta:{checkedAt:'2026-12-28T15:00:00Z'},items:[{id:'m',title:'Projekt'}]};
+  const a=await app({law:base});
+  await a.route('legislacja');
+  for(const bad of [{...base,items:[]},{...base,items:[null]},{...base,items:[...base.items,...base.items]},
+     {...base,meta:{checkedAt:'2026-12-20T15:00:00Z'}},{...base,items:[{id:'wrong',title:'Inny'}]}]){
+    a.w.fetch=async()=>({ok:true,json:async()=>bad});
+    a.click('[data-action="refresh-law"]');await tick();
+    assert.match(a.$('.source-note').textContent,/nie udało/);
+    assert.match(a.$('.law-card').textContent,/Projekt/);
+  }
+  a.w.fetch=async()=>({ok:true,json:async()=>base,headers:{get:()=> 'cache'}});
+  a.click('[data-action="refresh-law"]');await tick();
+  assert.match(a.$('.source-note').textContent,/Kopia z pamięci/);
+  a.close();
+});
+test('JGP transfer marks a manual revenue override and remembers the selected draft',async()=>{
+  const a=await app();
+  a.click('[data-code="N01"]');await tick();
+  a.input('#point-price','1.96');a.click('[data-action="scenario-from-group"]');await tick();
+  a.input('#scenario-revenue','42');
+  a.input('#scenario-revenue','420');
+  assert.match(a.$('#scenario-origin').textContent,/ręcznie.*N01/);
+  a.click('[data-action="demo-scenario"]');
+  const draft=JSON.parse(a.w.localStorage.getItem('hospitalapp-workspace-v2')).scenarioDraft;
+  assert.equal(draft.sourceType,'demo');
+  assert.equal(draft.revenue,5000);
+  a.close();
+});
+test('ICD references with mixed-case list keys resolve to actual entries',()=>{
+  const matches=C.createSearch(catalog.groups,blocks)('36.070','procedure');
+  assert.ok(matches.some(x=>x.group.code==='E23G'));
+});

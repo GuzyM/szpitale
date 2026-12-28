@@ -40,6 +40,7 @@
   <script src="data/cost-accounting.js" defer></script>
   <script src="data/key-change.js" defer></script>
   <script src="src/core.js" defer></script>
+  <script src="src/legislation.js" defer></script>
   <script src="src/storage.js" defer></script>
   <script src="src/ui.js" defer></script>
   <script src="app.js" defer></script>
@@ -50,7 +51,7 @@
     <a class="brand" href="#pulpit"><span class="brand-symbol">H<span>+</span></span><span>hospital<span class="brand-app">APP</span><small>NARZĘDZIA ZARZĄDCZE</small></span></a>
     <div class="sidebar-label">PRZESTRZEŃ PRACY</div>
     <nav id="navigation"></nav>
-    <div class="sidebar-bottom"><p>Twoje obliczenia.<br>Twoje decyzje.</p><span>2.0 · Wersja testerska</span><button class="sidebar-help" id="help-button" type="button">Instalacja i prywatność</button></div>
+    <div class="sidebar-bottom"><p>Twoje obliczenia.<br>Twoje decyzje.</p><span>2.0.1 · Wersja testerska</span><button class="sidebar-help" id="help-button" type="button">Instalacja i prywatność</button></div>
   </aside>
   <button id="nav-backdrop" class="nav-backdrop" aria-label="Zamknij menu" hidden></button>
   <div class="main-shell">
@@ -59,10 +60,10 @@
       <div class="breadcrumb">HospitalAPP <span>/</span> <strong id="route-label">Pulpit pracy</strong></div>
       <div class="topbar-right"><span id="today"></span><span id="connection" class="connection">Online</span><button id="print-button" class="icon-button" type="button" aria-label="Drukuj bieżący widok"></button></div>
     </header>
-    <div class="storage-warning" id="storage-warning" role="alert" hidden>Pamięć urządzenia jest niedostępna. Możesz liczyć, ale zmiany nie zostaną zachowane. Eksportuj ważne wyniki.</div>
+    <div class="storage-warning" id="storage-warning" role="alert" hidden>Nie można zapisać zmian. Pamięć jest niedostępna lub zapis zmienił się w innej karcie. Wyeksportuj ważne wyniki przed odświeżeniem.</div>
     <div class="update-banner" id="update-banner" hidden>Nowa wersja jest gotowa. <button type="button" id="reload-button">Odśwież aplikację</button></div>
     <main id="workspace" tabindex="-1"><div class="boot"><span class="brand-symbol">H+</span><p>Otwieranie przestrzeni pracy…</p></div></main>
-    <footer class="page-footer"><span>HospitalAPP / 2.0</span><span>Publiczne źródła. Kalkulacje i notatki lokalne — bez danych pacjentów.</span></footer>
+    <footer class="page-footer"><span>HospitalAPP / 2.0.1</span><span>Publiczne źródła. Kalkulacje i notatki lokalne — bez danych pacjentów.</span></footer>
   </div>
   <div id="toast" role="status" aria-live="polite" hidden></div>
   <dialog id="help-dialog" aria-labelledby="help-title"><div class="dialog-head"><h2 id="help-title">Pracuj po swojemu</h2><button id="close-help" class="icon-button" type="button" aria-label="Zamknij">×</button></div><h3>Zainstaluj na telefonie</h3><p>Na iPhonie otwórz aplikację w Safari, wybierz Udostępnij → Dodaj do ekranu początkowego. Na Androidzie skorzystaj z opcji instalacji w menu przeglądarki.</p><h3>Dane zostają na urządzeniu</h3><p>Ulubione grupy, scenariusze, oznaczenia projektów i notatki zapisują się w tej przeglądarce. Nie ma kont ani synchronizacji między urządzeniami. Wyczyszczenie danych przeglądarki może je usunąć.</p><p>Nie wpisuj danych pacjentów, pracowników ani informacji poufnych. Wspólne urządzenie oznacza wspólny dostęp do zapisów. Eksport i wydruk wykonujesz samodzielnie.</p><h3>Zakres narzędzia</h3><p>Gruper jest wyszukiwarką katalogu i kalkulatorem — nie certyfikowanym silnikiem grupującym ani systemem rozliczenia z NFZ. Scenariusz kosztowy nie jest prognozą ani zaleceniem skracania leczenia.</p><p>Po pierwszym pełnym otwarciu katalog jest dostępny offline. Legislacja bez połączenia może być nieaktualna; zawsze sprawdź datę źródła.</p><a href="https://github.com/GuzyM/szpitale/issues" target="_blank" rel="noopener noreferrer">Zgłoś problem ↗</a></dialog>

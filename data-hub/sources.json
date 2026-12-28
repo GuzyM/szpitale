@@ -58,7 +58,7 @@
       "label": "Rządowy Proces Legislacyjny",
       "owner": "Rządowe Centrum Legislacji",
       "url": "https://legislacja.gov.pl/",
-      "collectorStatus": "active",
+      "collectorStatus": "archived",
       "plannedDatasets": [
         "legislation"
       ]

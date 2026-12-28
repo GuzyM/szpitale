@@ -4,7 +4,9 @@
 from __future__ import annotations
 
 import json
+import re
 import sys
+from datetime import datetime
 from pathlib import Path
 from urllib.parse import urlparse
 
@@ -49,6 +51,76 @@ def validate_https(value: str, context: str) -> None:
     parsed = urlparse(value)
     if parsed.scheme != "https" or not parsed.netloc:
         fail(f"{context}: wymagany pełny adres HTTPS")
+
+
+def validate_release(manifest: dict, html: str) -> None:
+    version = read_json(ROOT / "package.json")["version"]
+    lock = read_json(ROOT / "package-lock.json")
+    if manifest.get("productVersion") != version:
+        fail(f"manifest.json: productVersion musi odpowiadać package.json ({version})")
+    if lock["version"] != version or lock["packages"][""]["version"] != version:
+        fail("package-lock.json: niezgodna wersja aplikacji")
+    if f"HospitalAPP / {version}<" not in html:
+        fail("index.html: niezgodna wersja w stopce")
+    worker = (ROOT / "sw.js").read_text(encoding="utf-8")
+    if not re.search(rf"""CACHE_NAME\s*=\s*['"]hospitalapp-v{re.escape(version)}['"]""", worker):
+        fail("sw.js: niezgodna wersja pamięci podręcznej")
+
+
+def read_jgp_payload(name: str, prefix: str, suffix: str):
+    """Odczytaj wyłącznie JSON zapisany przez import_nfz_jgp.py, bez wykonywania JS."""
+    text = local_path(name).read_text(encoding="utf-8").strip()
+    if not text.startswith(prefix) or not text.endswith(suffix):
+        fail(f"{name}: nierozpoznany format danych JGP")
+    return json.loads(text[len(prefix):-len(suffix)])
+
+
+def validate_jgp(descriptor: dict, html: str) -> None:
+    scripts = re.findall(r"""<script\b[^>]*\bsrc=["'](?:\./)?(data/jgp-[^"']+)["']""", html)
+    paths = ["./" + path for path in scripts]
+    if paths != descriptor.get("paths") or len(paths) != len(set(paths)):
+        fail("JGP: lista skryptów w manifeście i index.html musi być zgodna i bez powtórzeń")
+    catalog, characteristics = "./data/jgp-data-meta.js", "./data/jgp-characteristics-meta.js"
+    if not paths or paths[0] != catalog or characteristics not in paths:
+        fail("JGP: brak pliku metadanych lub nieprawidłowa kolejność skryptów")
+    data = read_jgp_payload(catalog, "window.JGP_CATALOG = ", ";")
+    rules = read_jgp_payload(characteristics, "window.JGP_CHARACTERISTICS = ", ";")
+    for key, field in (("orderNumber", "orderNumber"), ("orderDate", "updatedAt"),
+                       ("effectiveFrom", "effectiveFrom"), ("groupCount", "recordCount")):
+        if data["meta"][key] != rules["meta"][key] or data["meta"][key] != descriptor[field]:
+            fail(f"JGP: niezgodne metadane {key} / {field}")
+    split = paths.index(characteristics)
+    groups, blocks = data["groups"], rules["blocks"]
+    for path in paths[1:split]:
+        groups.extend(read_jgp_payload(path, "window.JGP_CATALOG.groups.push(...", ");"))
+    for path in paths[split + 1:]:
+        shard = read_jgp_payload(path, "Object.assign(window.JGP_CHARACTERISTICS.blocks,", ");")
+        if blocks.keys() & shard.keys():
+            fail(f"JGP: powtórzony blok charakterystyki w {path}")
+        blocks.update(shard)
+    codes = {g["code"] for g in groups}
+    if len(codes) != len(groups) or len(codes) != descriptor["recordCount"] or not all(codes):
+        fail("JGP: niewłaściwa liczba grup, brak lub duplikat kodu")
+    if codes != {k for k, b in blocks.items() if b["kind"] == "group"}:
+        fail("JGP: kody grup i charakterystyk nie są zgodne")
+    lists = sum(b["kind"] == "list" for b in blocks.values())
+    entries = sum(len(s["items"]) for b in blocks.values() for s in b["segments"] if s["type"] == "list")
+    if lists != rules["meta"]["listCount"] or entries != rules["meta"]["codeEntryCount"]:
+        fail("JGP: liczba list lub pozycji ICD nie zgadza się z metadanymi")
+
+
+def validate_legislation(descriptor: dict, payload: dict) -> None:
+    if descriptor.get("updatedAtPath") != "meta.checkedAt" or "updatedAt" in descriptor:
+        fail("Legislacja: manifest powinien wskazywać meta.checkedAt zamiast stałej daty")
+    meta, items = payload["meta"], payload["items"]
+    # Wiek zapisanej kopii ocenia aplikacja. Walidator sprawdza jedynie format i spójność.
+    if datetime.fromisoformat(meta["checkedAt"]).tzinfo is None:
+        fail("Legislacja: checkedAt wymaga strefy czasowej")
+    if not isinstance(items, list) or not items or meta["projectCount"] != len(items):
+        fail("Legislacja: brak projektów lub niezgodne projectCount")
+    ids = {item["id"] for item in items}
+    if len(ids) != len(items) or not all(isinstance(s, str) and s.strip() for s in ids):
+        fail("Legislacja: pusty lub powtórzony identyfikator projektu")
 
 
 def walk_keys(value):
@@ -150,6 +222,11 @@ def validate() -> tuple[int, int, int]:
     datasets = manifest.get("datasets")
     if not isinstance(datasets, dict) or not datasets:
         fail("manifest.json: brak katalogu zbiorów")
+    html = (ROOT / "index.html").read_text(encoding="utf-8")
+    validate_release(manifest, html)
+    if datasets["jgp"]["adapter"] != "legacy-js" or datasets["legislation"]["adapter"] != "single-json":
+        fail("manifest.json: niezgodne adaptery JGP lub legislacji")
+    validate_jgp(datasets["jgp"], html)
 
     source_ids = {source.get("id") for source in sources.get("sources", [])}
     if None in source_ids or len(source_ids) != len(sources.get("sources", [])):
@@ -168,7 +245,9 @@ def validate() -> tuple[int, int, int]:
             read_json(local_path(schema))
         adapter = descriptor.get("adapter")
         if adapter == "single-json":
-            read_json(local_path(descriptor["path"]))
+            payload = read_json(local_path(descriptor["path"]))
+            if dataset_name == "legislation":
+                validate_legislation(descriptor, payload)
         elif adapter == "sharded-json":
             dataset_records, dataset_partitions = validate_sharded_dataset(dataset_name, descriptor)
             records += dataset_records
@@ -185,7 +264,7 @@ def validate() -> tuple[int, int, int]:
 def main() -> int:
     try:
         datasets, records, partitions = validate()
-    except (KeyError, TypeError, ValueError) as error:
+    except (KeyError, TypeError, ValueError, OSError) as error:
         print(f"Data Hub ERROR: {error}", file=sys.stderr)
         return 1
     print(f"Data Hub OK: {datasets} zbiorów, {records} rekordy, {partitions} paczki JSON.")
